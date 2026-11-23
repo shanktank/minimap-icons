@@ -1,2 +1,2 @@
-# Example
-An example greeter plugin
+# Minimap Icons Scaling
+TBA
