@@ -31,6 +31,7 @@ public class MinimapIconScalingPlugin extends Plugin {
 
     private double iconScale = 1d;
     private double dotScale = 1d;
+
     private final Map<SpritePixels, SpritePixels> scaledIcons = new IdentityHashMap<>(); // original -> scaled by iconScale
     private final Map<SpritePixels, SpritePixels> scaledDots = new IdentityHashMap<>(); // original -> scaled by dotScale
     private final Map<SpritePixels, SpritePixels> originals = new WeakHashMap<>(); // scaled -> original, kept across scale changes
