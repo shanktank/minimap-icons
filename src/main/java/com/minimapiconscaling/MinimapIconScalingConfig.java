@@ -90,4 +90,15 @@ public interface MinimapIconScalingConfig extends Config {
     default int dotScaleStrength() {
         return 25;
     }
+
+    @ConfigItem(
+        keyName = "scalePluginDots",
+        name = "Other plugins' dots",
+        description = "Also scale the dots other plugins draw on the minimap for highlighted NPCs, such as NPC Indicators' tagged NPCs and Slayer's task monsters.",
+        position = 24,
+        section = dotSection
+    )
+    default boolean scalePluginDots() {
+        return true;
+    }
 }
