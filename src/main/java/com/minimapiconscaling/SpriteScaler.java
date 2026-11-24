@@ -154,7 +154,7 @@ class SpriteScaler {
         final int[] scaledPixels = new int[scaledWidth * scaledHeight];
 
         for (int y = 0; y < scaledHeight; ++y) {
-            final int srcRow = ((2 * y + 1) * height / (2 * scaledHeight)) * width; // sample from pixel centers
+            final int srcRow = ((2 * y + 1) * height / (2 * scaledHeight)) * width; // Sample from pixel centers
             for (int x = 0; x < scaledWidth; ++x) scaledPixels[y * scaledWidth + x] = pixels[srcRow + (2 * x + 1) * width / (2 * scaledWidth)];
         }
 
@@ -173,9 +173,9 @@ class SpriteScaler {
         for (int y = 0; y < scaledHeight; ++y) {
             final double y0 = y * ratioY, y1 = Math.min(height, (y + 1) * ratioY);
             for (int x = 0; x < scaledWidth; ++x) {
-                final double x0 = x * ratioX, x1 = Math.min(width, (x + 1) * ratioX);
                 double total = 0, opaque = 0, r = 0, g = 0, b = 0;
 
+                final double x0 = x * ratioX, x1 = Math.min(width, (x + 1) * ratioX);
                 for (int sy = (int) y0; sy < y1; ++sy) {
                     final double wy = Math.min(sy + 1, y1) - Math.max(sy, y0);
                     for (int sx = (int) x0; sx < x1; ++sx) {
@@ -193,7 +193,7 @@ class SpriteScaler {
 
                 if (opaque > 0 && opaque * 2 >= total) {
                     final int rgb = (int) Math.round(r / opaque) << 16 | (int) Math.round(g / opaque) << 8 | (int) Math.round(b / opaque);
-                    scaledPixels[y * scaledWidth + x] = rgb == 0 ? 1 : rgb; // 0 is transparent, so nudge black
+                    scaledPixels[y * scaledWidth + x] = rgb == 0 ? 1 : rgb; // Zero is transparent, so nudge black
                 }
             }
         }

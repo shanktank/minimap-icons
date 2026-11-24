@@ -3,6 +3,7 @@ package com.minimapiconscaling;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.ConfigSection;
 import net.runelite.client.config.Range;
 import net.runelite.client.config.Units;
 
@@ -10,45 +11,81 @@ import net.runelite.client.config.Units;
 public interface MinimapIconScalingConfig extends Config {
     String GROUP = "minimapiconscaling";
 
+    // Icons scaling section
+
+    @ConfigSection(name = "Scale icons", description = "Grow and shrink map icons to match the minimap zoom.", position = 10)
+    String iconSection = "iconSection";
+
     @ConfigItem(
-        keyName = "scaleIcons",
-        name = "Scale icons",
-        description = "Grow and shrink map icons to match the minimap zoom.",
-        position = 0
+        keyName = "scaleIconsZoomedIn",
+        name = "When zoomed in",
+        description = "Grow map icons when the minimap is zoomed in beyond the stock zoom.",
+        position = 11,
+        section = iconSection
     )
-    default boolean scaleIcons() {
+    default boolean scaleIconsZoomedIn() {
+        return false;
+    }
+
+    @ConfigItem(
+        keyName = "scaleIconsZoomedOut",
+        name = "When zoomed out",
+        description = "Shrink map icons when the minimap is zoomed out beyond the stock zoom.",
+        position = 12,
+        section = iconSection
+    )
+    default boolean scaleIconsZoomedOut() {
         return true;
     }
 
-    @Range(max = 100)
     @Units(Units.PERCENT)
+    @Range(max = 100)
     @ConfigItem(
         keyName = "iconScaleStrength",
-        name = "Icon scale strength",
-        description = "How much of the zoom's size change is applied to map icons. At 50%, icons grow and shrink half as much.",
-        position = 1
+        name = "Scaling strength",
+        description = "How much of the zoom's size change is applied to map icons. A higher value means greater growth/shrinkage.",
+        position = 13,
+        section = iconSection
     )
     default int iconScaleStrength() {
         return 75;
     }
 
+    // Dots scaling section
+
+    @ConfigSection(name = "Scale dots", description = "Grow and shrink minimap dots to match the minimap zoom.", position = 20)
+    String dotSection = "dotSection";
+
     @ConfigItem(
-        keyName = "scaleDots",
-        name = "Scale dots",
-        description = "Grow and shrink minimap dots to match the minimap zoom.",
-        position = 2
+        keyName = "scaleDotsZoomedIn",
+        name = "When zoomed in",
+        description = "Grow minimap dots when the minimap is zoomed in beyond the stock zoom.",
+        position = 21,
+        section = dotSection
     )
-    default boolean scaleDots() {
+    default boolean scaleDotsZoomedIn() {
+        return false;
+    }
+
+    @ConfigItem(
+        keyName = "scaleDotsZoomedOut",
+        name = "When zoomed out",
+        description = "Shrink minimap dots when the minimap is zoomed out beyond the stock zoom.",
+        position = 22,
+        section = dotSection
+    )
+    default boolean scaleDotsZoomedOut() {
         return true;
     }
 
-    @Range(max = 100)
     @Units(Units.PERCENT)
+    @Range(max = 100)
     @ConfigItem(
         keyName = "dotScaleStrength",
-        name = "Dot scale strength",
-        description = "How much of the zoom's size change is applied to minimap dots. At 50%, dots grow and shrink half as much.",
-        position = 3
+        name = "Scaling strength",
+        description = "How much of the zoom's size change is applied to minimap dots. A higher value means greater growth/shrinkage.",
+        position = 23,
+        section = dotSection
     )
     default int dotScaleStrength() {
         return 25;

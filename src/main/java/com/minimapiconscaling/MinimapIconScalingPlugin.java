@@ -47,17 +47,20 @@ public class MinimapIconScalingPlugin extends Plugin {
         clientThread.invoke(() -> {
             iconScale = 1d;
             dotScale = 1d;
+
             scaledIcons.clear();
             scaledDots.clear();
             applyScale(client.getMapIcons(), iconScale, scaledIcons, false);
             applyScale(client.getMapDots(), dotScale, scaledDots, false);
+
             originals.clear();
         });
     }
 
     @Subscribe
     public void onGameStateChanged(GameStateChanged event) {
-        if (event.getGameState() == GameState.STARTING) { // The client is reloading its sprites, so drop copies of the old ones
+        // The client is reloading its sprites, so drop copies of the old ones
+        if (event.getGameState() == GameState.STARTING) {
             scaledIcons.clear();
             scaledDots.clear();
         }
@@ -67,13 +70,15 @@ public class MinimapIconScalingPlugin extends Plugin {
     public void onBeforeRender(BeforeRender event) {
         final double zoomScale = client.getMinimapZoom() / DEFAULT_ZOOM; // No event for zoom changes, so check every frame
 
-        double iScale = config.scaleIcons() ? 1d + (zoomScale - 1d) * config.iconScaleStrength() / 100d : 1d;
+        final boolean scaleIcons = zoomScale > 1d ? config.scaleIconsZoomedIn() : config.scaleIconsZoomedOut();
+        final double iScale = scaleIcons ? 1d + (zoomScale - 1d) * config.iconScaleStrength() / 100d : 1d;
         if (iScale != iconScale) {
             scaledIcons.clear();
             iconScale = iScale;
         }
 
-        double dScale = config.scaleDots() ? 1d + (zoomScale - 1d) * config.dotScaleStrength() / 100d : 1d;
+        final boolean scaleDots = zoomScale > 1d ? config.scaleDotsZoomedIn() : config.scaleDotsZoomedOut();
+        final double dScale = scaleDots ? 1d + (zoomScale - 1d) * config.dotScaleStrength() / 100d : 1d;
         if (dScale != dotScale) {
             scaledDots.clear();
             dotScale = dScale;
@@ -91,7 +96,7 @@ public class MinimapIconScalingPlugin extends Plugin {
         for (int i = 0; i < sprites.length; ++i) {
             if (sprites[i] == null) continue;
 
-            final SpritePixels original = originals.getOrDefault(sprites[i], sprites[i]); // Unwrap sprites we scaled earlier
+            final SpritePixels original = originals.getOrDefault(sprites[i], sprites[i]);
             SpritePixels replacement = original;
 
             if (scale != 1d) {
