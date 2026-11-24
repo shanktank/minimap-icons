@@ -10,7 +10,7 @@ import javax.inject.Singleton;
 
 @Singleton
 class SpriteScaler {
-    private static final int MAX_OUTLINE_BRIGHTNESS = 0x40; // brightest RGB channel an icon outline can have
+    private static final int MAX_OUTLINE_BRIGHTNESS = 0x40; // Brightest RGB channel an icon outline can have
 
     private final Client client;
 
@@ -20,9 +20,9 @@ class SpriteScaler {
     }
 
     // Nearest-neighbor when enlarging to stay sharp, area average when shrinking to blend detail
+    @SuppressWarnings("CStyleArrayDeclaration")
     SpritePixels scaleSprite(SpritePixels sprite, double scale) {
-        final int w = sprite.getWidth(), h = sprite.getHeight();
-        final int[] px = sprite.getPixels();
+        final int w = sprite.getWidth(), h = sprite.getHeight(), px[] = sprite.getPixels();
 
         if (w <= 0 || h <= 0 || px == null || px.length < w * h) return sprite;
 
@@ -36,14 +36,13 @@ class SpriteScaler {
     }
 
     // Scales an icon while keeping its dark outline 1px thick
-    @SuppressWarnings("IfStatementMissingBreakInLoop")
+    @SuppressWarnings({"CStyleArrayDeclaration", "IfStatementMissingBreakInLoop"})
     SpritePixels scaleIcon(SpritePixels sprite, double scale) {
-        final int w = sprite.getWidth(), h = sprite.getHeight();
-        final int[] px = sprite.getPixels();
+        final int w = sprite.getWidth(), h = sprite.getHeight(), px[] = sprite.getPixels();
 
         if (w < 3 || h < 3 || px == null || px.length < w * h) return scaleSprite(sprite, scale);
 
-        // outline = opaque pixels touching the transparent background or the sprite's edge
+        // Outline = opaque pixels touching the transparent background or the sprite's edge
         final boolean[] outln = new boolean[w * h];
         for (int y = 0; y < h; ++y) {
             for (int x = 0; x < w; ++x) {
@@ -53,9 +52,9 @@ class SpriteScaler {
         }
 
         final int outlineColor = outlineColor(px, outln);
-        if (outlineColor == 0) return scaleSprite(sprite, scale); // no dark outline to preserve
+        if (outlineColor == 0) return scaleSprite(sprite, scale); // No dark outline to preserve
 
-        // outline wraps corners (8-connected) if any of it touches the inside only diagonally
+        // Outline wraps corners (8-connected) if any of it touches the inside only diagonally
         boolean wrapCorners = false;
         for (int y = 0; y < h && !wrapCorners; ++y) {
             for (int x = 0; x < w && !wrapCorners; ++x) {
@@ -65,9 +64,8 @@ class SpriteScaler {
             }
         }
 
-        // strip the outline, leaving the inside of the icon within its 1px border
-        final int iw = w - 2, ih = h - 2; // Inner width and height
-        final int[] inner = new int[iw * ih];
+        // Strip the outline, leaving the inside of the icon within its 1px border
+        final int iw = w - 2, ih = h - 2, inner[] = new int[iw * ih]; // Inner width and height
         for (int y = 0; y < ih; ++y) {
             for (int x = 0; x < iw; ++x) {
                 final int i = (y + 1) * w + x + 1;
@@ -78,11 +76,10 @@ class SpriteScaler {
         final int siw = Math.max(1, (int) Math.round(iw * scale)), sih = Math.max(1, (int) Math.round(ih * scale)); // Scaled inner width and height
         final int[] scaledInner = scale < 1d ? areaAverage(inner, iw, ih, siw, sih) : nearestNeighbor(inner, iw, ih, siw, sih);
 
-        if (Arrays.stream(scaledInner).allMatch(c -> c == 0)) return scaleSprite(sprite, scale); // shrunk to nothing but outline
+        if (Arrays.stream(scaledInner).allMatch(c -> c == 0)) return scaleSprite(sprite, scale); // Shrunk to nothing but outline
 
-        // redraw a 1px outline around the scaled inside
-        final int scaledWidth = siw + 2, scaledHeight = sih + 2;
-        final int[] scaledPixels = new int[scaledWidth * scaledHeight];
+        // Redraw a 1px outline around the scaled inside
+        final int scaledWidth = siw + 2, scaledHeight = sih + 2, scaledPixels[] = new int[scaledWidth * scaledHeight];
         for (int y = 0; y < scaledHeight; ++y) {
             for (int x = 0; x < scaledWidth; ++x) {
                 final int c = pixelAt(scaledInner, siw, sih, x - 1, y - 1);
@@ -137,21 +134,20 @@ class SpriteScaler {
     }
 
     // Whether (x, y) neighbors an opaque non-outline pixel, diagonally or orthogonally
-    private static boolean touchesInside(int[] px, boolean[] outln, int w, int h, int x, int y, boolean diag) {
+    @SuppressWarnings({"CStyleArrayDeclaration", "UnnecessaryLocalVariable"})
+    private static boolean touchesInside(int[] pixels, boolean[] outline, int width, int height, int x, int y, boolean diagonal) {
+        final int w = width, h = height, px[] = pixels;
+        final boolean dg = diagonal, ol[] = outline;
         for (int dy = -1; dy <= 1; ++dy) {
             for (int dx = -1; dx <= 1; ++dx) {
                 final int nx = x + dx, ny = y + dy;
-                if ((dx != 0 && dy != 0) == diag && (dx != 0 || dy != 0) && nx >= 0 && ny >= 0 && nx < w && ny < h && px[ny * w + nx] != 0 && !outln[ny * w + nx]) {
+                if ((dx != 0 && dy != 0) == dg && (dx != 0 || dy != 0) && nx >= 0 && ny >= 0 && nx < w && ny < h && px[ny * w + nx] != 0 && !ol[ny * w + nx]) {
                     return true;
                 }
             }
         }
 
         return false;
-    }
-
-    private static int pixelAt(int[] pixels, int width, int height, int x, int y) {
-        return x < 0 || y < 0 || x >= width || y >= height ? 0 : pixels[y * width + x];
     }
 
     private static int[] nearestNeighbor(int[] pixels, int width, int height, int scaledWidth, int scaledHeight) {
@@ -163,6 +159,10 @@ class SpriteScaler {
         }
 
         return scaledPixels;
+    }
+
+    private static int pixelAt(int[] pixels, int width, int height, int x, int y) {
+        return x < 0 || y < 0 || x >= width || y >= height ? 0 : pixels[y * width + x];
     }
 
     // Box filter: opaque if at least half covered, colored by the average of only the opaque pixels

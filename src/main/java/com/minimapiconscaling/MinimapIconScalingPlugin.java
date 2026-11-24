@@ -22,19 +22,19 @@ import javax.inject.Inject;
     tags = {"minimap", "zoom", "icons", "dots", "scale", "size"}
 )
 public class MinimapIconScalingPlugin extends Plugin {
-    private static final double DEFAULT_ZOOM = 4d; // pixels per tile at which sprites are drawn at native size
+    private static final double DEFAULT_ZOOM = 4d; // Pixels per tile at which sprites are drawn at native size
 
     @Inject private Client client;
     @Inject private ClientThread clientThread;
     @Inject private MinimapIconScalingConfig config;
     @Inject private SpriteScaler spriteScaler;
 
+    private final Map<SpritePixels, SpritePixels> scaledIcons = new IdentityHashMap<>(); // Original -> scaled by iconScale
+    private final Map<SpritePixels, SpritePixels> scaledDots = new IdentityHashMap<>(); // Original -> scaled by dotScale
+    private final Map<SpritePixels, SpritePixels> originals = new WeakHashMap<>(); // Scaled -> original, kept across scale changes
+
     private double iconScale = 1d;
     private double dotScale = 1d;
-
-    private final Map<SpritePixels, SpritePixels> scaledIcons = new IdentityHashMap<>(); // original -> scaled by iconScale
-    private final Map<SpritePixels, SpritePixels> scaledDots = new IdentityHashMap<>(); // original -> scaled by dotScale
-    private final Map<SpritePixels, SpritePixels> originals = new WeakHashMap<>(); // scaled -> original, kept across scale changes
 
     @Provides
     MinimapIconScalingConfig provideConfig(ConfigManager configManager) {
@@ -43,7 +43,7 @@ public class MinimapIconScalingPlugin extends Plugin {
 
     @Override
     protected void shutDown() {
-        // put the original sprites back
+        // Put the original sprites back
         clientThread.invoke(() -> {
             iconScale = 1d;
             dotScale = 1d;
@@ -57,8 +57,7 @@ public class MinimapIconScalingPlugin extends Plugin {
 
     @Subscribe
     public void onGameStateChanged(GameStateChanged event) {
-        // the client is reloading its sprites, so drop copies of the old ones
-        if (event.getGameState() == GameState.STARTING) {
+        if (event.getGameState() == GameState.STARTING) { // The client is reloading its sprites, so drop copies of the old ones
             scaledIcons.clear();
             scaledDots.clear();
         }
@@ -66,22 +65,21 @@ public class MinimapIconScalingPlugin extends Plugin {
 
     @Subscribe
     public void onBeforeRender(BeforeRender event) {
-        // no event for zoom changes, so check every frame
-        final double zoomScale = client.getMinimapZoom() / DEFAULT_ZOOM;
+        final double zoomScale = client.getMinimapZoom() / DEFAULT_ZOOM; // No event for zoom changes, so check every frame
 
-        double scale = config.scaleIcons() ? zoomScale : 1d;
-        if (scale != iconScale) {
+        double iScale = config.scaleIcons() ? 1d + (zoomScale - 1d) * config.iconScaleStrength() / 100d : 1d;
+        if (iScale != iconScale) {
             scaledIcons.clear();
-            iconScale = scale;
+            iconScale = iScale;
         }
 
-        scale = config.scaleDots() ? zoomScale : 1d;
-        if (scale != dotScale) {
+        double dScale = config.scaleDots() ? 1d + (zoomScale - 1d) * config.dotScaleStrength() / 100d : 1d;
+        if (dScale != dotScale) {
             scaledDots.clear();
-            dotScale = scale;
+            dotScale = dScale;
         }
 
-        // reapplied every frame since the client and Minimap plugin keep refilling these arrays with unscaled sprites
+        // Reapplied every frame since the client and Minimap plugin keep refilling these arrays with unscaled sprites
         applyScale(client.getMapIcons(), iconScale, scaledIcons, true);
         applyScale(client.getMapDots(), dotScale, scaledDots, false);
     }
@@ -91,11 +89,11 @@ public class MinimapIconScalingPlugin extends Plugin {
         if (sprites == null || (scale == 1d && originals.isEmpty())) return;
 
         for (int i = 0; i < sprites.length; ++i) {
-            final SpritePixels sprite = sprites[i];
-            if (sprite == null) continue;
+            if (sprites[i] == null) continue;
 
-            final SpritePixels original = originals.getOrDefault(sprite, sprite); // unwrap sprites we scaled earlier
+            final SpritePixels original = originals.getOrDefault(sprites[i], sprites[i]); // Unwrap sprites we scaled earlier
             SpritePixels replacement = original;
+
             if (scale != 1d) {
                 replacement = scaled.get(original);
                 if (replacement == null) {
@@ -105,7 +103,7 @@ public class MinimapIconScalingPlugin extends Plugin {
                 }
             }
 
-            if (replacement != sprite) sprites[i] = replacement;
+            if (replacement != sprites[i]) sprites[i] = replacement;
         }
     }
 }
