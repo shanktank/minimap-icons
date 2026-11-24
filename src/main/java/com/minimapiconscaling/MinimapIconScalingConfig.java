@@ -90,4 +90,57 @@ public interface MinimapIconScalingConfig extends Config {
     default int dotScaleStrength() {
         return 25;
     }
+
+    // Player dot scaling section
+
+    @ConfigSection(name = "Scale player dot", description = "Grow and shrink your own dot at the center of the minimap to match the minimap zoom.", position = 30)
+    String playerDotSection = "playerDotSection";
+
+    @ConfigItem(
+        keyName = "scalePlayerDotZoomedIn",
+        name = "When zoomed in",
+        description = "Grow your dot when the minimap is zoomed in beyond the stock zoom.",
+        position = 31,
+        section = playerDotSection
+    )
+    default boolean scalePlayerDotZoomedIn() {
+        return false;
+    }
+
+    @ConfigItem(
+        keyName = "scalePlayerDotZoomedOut",
+        name = "When zoomed out",
+        description = "Shrink your dot when the minimap is zoomed out beyond the stock zoom.",
+        position = 32,
+        section = playerDotSection
+    )
+    default boolean scalePlayerDotZoomedOut() {
+        return false;
+    }
+
+    @Units(Units.PERCENT)
+    @Range(max = 100)
+    @ConfigItem(
+        keyName = "playerDotScaleStrength",
+        name = "Scaling strength",
+        description = "How much of the zoom's size change is applied to your dot. A higher value means greater growth/shrinkage.",
+        position = 33,
+        section = playerDotSection
+    )
+    default int playerDotScaleStrength() {
+        return 100;
+    }
+
+    @ConfigItem(
+        keyName = "playerDotSizing",
+        name = "Sizing",
+        description = "Whole pixels: crisp, but 2px and 4px dots sit half a pixel up and left of center.<br>"
+            + "Odd pixels: crisp and always centered, but changes size in bigger steps.<br>"
+            + "Smooth: changes size gradually, with soft edges.",
+        position = 34,
+        section = playerDotSection
+    )
+    default PlayerDotSizing playerDotSizing() {
+        return PlayerDotSizing.WHOLE_PIXELS;
+    }
 }

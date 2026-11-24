@@ -10,6 +10,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.overlay.OverlayManager;
 import com.google.inject.Provides;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -28,6 +29,8 @@ public class MinimapIconScalingPlugin extends Plugin {
     @Inject private ClientThread clientThread;
     @Inject private MinimapIconScalingConfig config;
     @Inject private SpriteScaler spriteScaler;
+    @Inject private OverlayManager overlayManager;
+    @Inject private PlayerDotOverlay playerDotOverlay;
 
     private final Map<SpritePixels, SpritePixels> scaledIcons = new IdentityHashMap<>(); // Original -> scaled by iconScale
     private final Map<SpritePixels, SpritePixels> scaledDots = new IdentityHashMap<>(); // Original -> scaled by dotScale
@@ -35,6 +38,7 @@ public class MinimapIconScalingPlugin extends Plugin {
 
     private double iconScale = 1d;
     private double dotScale = 1d;
+    private double playerDotScale = 1d;
 
     @Provides
     MinimapIconScalingConfig provideConfig(ConfigManager configManager) {
@@ -42,7 +46,15 @@ public class MinimapIconScalingPlugin extends Plugin {
     }
 
     @Override
+    protected void startUp() {
+        overlayManager.add(playerDotOverlay);
+    }
+
+    @Override
     protected void shutDown() {
+        overlayManager.remove(playerDotOverlay);
+        playerDotScale = 1d;
+
         // Put the original sprites back
         clientThread.invoke(() -> {
             iconScale = 1d;
@@ -59,8 +71,8 @@ public class MinimapIconScalingPlugin extends Plugin {
 
     @Subscribe
     public void onGameStateChanged(GameStateChanged event) {
-        // The client is reloading its sprites, so drop copies of the old ones
         if (event.getGameState() == GameState.STARTING) {
+            // The client is reloading its sprites, so drop copies of the old ones
             scaledIcons.clear();
             scaledDots.clear();
         }
@@ -84,9 +96,16 @@ public class MinimapIconScalingPlugin extends Plugin {
             dotScale = dScale;
         }
 
+        final boolean scalePlayerDot = zoomScale > 1d ? config.scalePlayerDotZoomedIn() : config.scalePlayerDotZoomedOut();
+        playerDotScale = scalePlayerDot ? 1d + (zoomScale - 1d) * config.playerDotScaleStrength() / 100d : 1d; // Applied by PlayerDotOverlay
+
         // Reapplied every frame since the client and Minimap plugin keep refilling these arrays with unscaled sprites
         applyScale(client.getMapIcons(), iconScale, scaledIcons, true);
         applyScale(client.getMapDots(), dotScale, scaledDots, false);
+    }
+
+    double getPlayerDotScale() {
+        return playerDotScale;
     }
 
     // Replaces each sprite in the array with its original scaled by scale
