@@ -13,29 +13,29 @@ public interface MinimapIconScalingConfig extends Config {
 
     // Icons scaling section
 
-    @ConfigSection(name = "Scale icons", description = "Grow and shrink map icons to match the minimap zoom.", position = 10)
+    @ConfigSection(name = "Icon scaling", description = "Grow and shrink map icons to match the minimap zoom.", position = 10)
     String iconSection = "iconSection";
 
     @ConfigItem(
-        keyName = "scaleIconsZoomedIn",
-        name = "When zoomed in",
-        description = "Grow map icons when the minimap is zoomed in beyond the stock zoom.",
-        position = 11,
-        section = iconSection
-    )
-    default boolean scaleIconsZoomedIn() {
-        return false;
-    }
-
-    @ConfigItem(
         keyName = "scaleIconsZoomedOut",
-        name = "When zoomed out",
+        name = "Shrink when zoomed out",
         description = "Shrink map icons when the minimap is zoomed out beyond the stock zoom.",
-        position = 12,
+        position = 11,
         section = iconSection
     )
     default boolean scaleIconsZoomedOut() {
         return true;
+    }
+
+    @ConfigItem(
+        keyName = "scaleIconsZoomedIn",
+        name = "Grow when zoomed in",
+        description = "Grow map icons when the minimap is zoomed in beyond the stock zoom.",
+        position = 12,
+        section = iconSection
+    )
+    default boolean scaleIconsZoomedIn() {
+        return false;
     }
 
     @Units(Units.PERCENT)
@@ -53,29 +53,29 @@ public interface MinimapIconScalingConfig extends Config {
 
     // Dots scaling section
 
-    @ConfigSection(name = "Scale dots", description = "Grow and shrink minimap dots to match the minimap zoom.", position = 20)
+    @ConfigSection(name = "Dot scaling", description = "Grow and shrink minimap dots to match the minimap zoom.", position = 20)
     String dotSection = "dotSection";
 
     @ConfigItem(
-        keyName = "scaleDotsZoomedIn",
-        name = "When zoomed in",
-        description = "Grow minimap dots when the minimap is zoomed in beyond the stock zoom.",
+        keyName = "scaleDotsZoomedOut",
+        name = "Shrink when zoomed out",
+        description = "Shrink minimap dots when the minimap is zoomed out beyond the stock zoom.",
         position = 21,
         section = dotSection
     )
-    default boolean scaleDotsZoomedIn() {
+    default boolean scaleDotsZoomedOut() {
         return false;
     }
 
     @ConfigItem(
-        keyName = "scaleDotsZoomedOut",
-        name = "When zoomed out",
-        description = "Shrink minimap dots when the minimap is zoomed out beyond the stock zoom.",
+        keyName = "scaleDotsZoomedIn",
+        name = "Grow when zoomed in",
+        description = "Grow minimap dots when the minimap is zoomed in beyond the stock zoom.",
         position = 22,
         section = dotSection
     )
-    default boolean scaleDotsZoomedOut() {
-        return true;
+    default boolean scaleDotsZoomedIn() {
+        return false;
     }
 
     @Units(Units.PERCENT)

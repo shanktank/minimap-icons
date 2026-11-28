@@ -20,7 +20,6 @@ class SpriteScaler {
     }
 
     // Nearest-neighbor when enlarging to stay sharp, area average when shrinking to blend detail
-    @SuppressWarnings("CStyleArrayDeclaration")
     SpritePixels scaleSprite(SpritePixels sprite, double scale) {
         final int w = sprite.getWidth(), h = sprite.getHeight(), px[] = sprite.getPixels();
 
@@ -36,7 +35,6 @@ class SpriteScaler {
     }
 
     // Scales an icon while keeping its dark outline 1px thick
-    @SuppressWarnings({"CStyleArrayDeclaration", "IfStatementMissingBreakInLoop"})
     SpritePixels scaleIcon(SpritePixels sprite, double scale) {
         final int w = sprite.getWidth(), h = sprite.getHeight(), px[] = sprite.getPixels();
 
@@ -134,7 +132,6 @@ class SpriteScaler {
     }
 
     // Whether (x, y) neighbors an opaque non-outline pixel, diagonally or orthogonally
-    @SuppressWarnings({"CStyleArrayDeclaration", "UnnecessaryLocalVariable"})
     private static boolean touchesInside(int[] pixels, boolean[] outline, int width, int height, int x, int y, boolean diagonal) {
         final int w = width, h = height, px[] = pixels;
         final boolean dg = diagonal, ol[] = outline;
