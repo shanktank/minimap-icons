@@ -90,4 +90,31 @@ public interface MinimapIconScalingConfig extends Config {
     default int dotScaleStrength() {
         return 25;
     }
+
+    // Temporary filter comparison section
+
+    @ConfigSection(name = "Filters (testing)", description = "Temporary toggles for comparing scaling filters. They affect both icons and dots.", position = 30)
+    String filterSection = "filterSection";
+
+    @ConfigItem(
+        keyName = "smoothGrowth",
+        name = "Smooth growing",
+        description = "Blend pixels by area when growing, instead of copying the nearest pixel. Keeps pixels evenly sized at in-between scales, with softer seams.",
+        position = 31,
+        section = filterSection
+    )
+    default boolean smoothGrowth() {
+        return false;
+    }
+
+    @ConfigItem(
+        keyName = "linearLight",
+        name = "Blend in linear light",
+        description = "Average colors in linear light when blending pixels, so thin bright details don't dim as much when shrunk.",
+        position = 32,
+        section = filterSection
+    )
+    default boolean linearLight() {
+        return false;
+    }
 }

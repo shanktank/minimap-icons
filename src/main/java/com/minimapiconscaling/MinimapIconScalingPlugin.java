@@ -68,6 +68,12 @@ public class MinimapIconScalingPlugin extends Plugin {
 
     @Subscribe
     public void onBeforeRender(BeforeRender event) {
+        // Temporary filter toggles: sprites scaled with the old filters are dropped, so they're rescaled below
+        if (spriteScaler.setFilters(config.smoothGrowth(), config.linearLight())) {
+            scaledIcons.clear();
+            scaledDots.clear();
+        }
+
         final double zoomScale = client.getMinimapZoom() / DEFAULT_ZOOM; // No event for zoom changes, so check every frame
 
         final boolean scaleIcons = zoomScale > 1d ? config.scaleIconsZoomedIn() : config.scaleIconsZoomedOut();

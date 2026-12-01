@@ -11,22 +11,44 @@ import javax.inject.Singleton;
 @Singleton
 class SpriteScaler {
     private static final int MAX_OUTLINE_BRIGHTNESS = 0x40; // Brightest RGB channel an icon outline can have
+    private static final double[] LINEAR = new double[256]; // sRGB channel value -> linear light, on the same 0-255 scale
+
+    static {
+        for (int i = 0; i < 256; ++i) {
+            final double c = i / 255d;
+            LINEAR[i] = 255d * (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+        }
+    }
 
     private final Client client;
+
+    // Temporary filter toggles, set from config by the plugin
+    private boolean smoothGrowth; // Area average when enlarging too
+    private boolean linearLight; // Area average in linear light
 
     @Inject
     SpriteScaler(Client client) {
         this.client = client;
     }
 
-    // Nearest-neighbor when enlarging to stay sharp, area average when shrinking to blend detail
+    // Returns whether either toggle changed, which makes already scaled sprites stale
+    boolean setFilters(boolean smoothGrowth, boolean linearLight) {
+        if (smoothGrowth == this.smoothGrowth && linearLight == this.linearLight) return false;
+        this.smoothGrowth = smoothGrowth;
+        this.linearLight = linearLight;
+        return true;
+    }
+
+    // Nearest-neighbor when enlarging to stay sharp (unless smoothGrowth), area average when shrinking to blend detail
     SpritePixels scaleSprite(SpritePixels sprite, double scale) {
         final int w = sprite.getWidth(), h = sprite.getHeight(), px[] = sprite.getPixels();
 
         if (w <= 0 || h <= 0 || px == null || px.length < w * h) return sprite;
 
         final int scaledWidth = Math.max(1, (int) Math.round(w * scale)), scaledHeight = Math.max(1, (int) Math.round(h * scale));
-        final int[] scaledPixels = scale < 1d ? areaAverage(px, w, h, scaledWidth, scaledHeight) : nearestNeighbor(px, w, h, scaledWidth, scaledHeight);
+        final int[] scaledPixels = scale < 1d || smoothGrowth
+                ? areaAverage(px, w, h, scaledWidth, scaledHeight, linearLight)
+                : nearestNeighbor(px, w, h, scaledWidth, scaledHeight);
 
         SpritePixels scaled = client.createSpritePixels(scaledPixels, scaledWidth, scaledHeight);
         setScaledBounds(sprite, scaled, scale, 0);
@@ -72,7 +94,7 @@ class SpriteScaler {
         }
 
         final int siw = Math.max(1, (int) Math.round(iw * scale)), sih = Math.max(1, (int) Math.round(ih * scale)); // Scaled inner width and height
-        final int[] scaledInner = scale < 1d ? areaAverage(inner, iw, ih, siw, sih) : nearestNeighbor(inner, iw, ih, siw, sih);
+        final int[] scaledInner = scale < 1d || smoothGrowth ? areaAverage(inner, iw, ih, siw, sih, linearLight) : nearestNeighbor(inner, iw, ih, siw, sih);
 
         if (Arrays.stream(scaledInner).allMatch(c -> c == 0)) return scaleSprite(sprite, scale); // Shrunk to nothing but outline
 
@@ -162,8 +184,20 @@ class SpriteScaler {
         return x < 0 || y < 0 || x >= width || y >= height ? 0 : pixels[y * width + x];
     }
 
-    // Box filter: opaque if at least half covered, colored by the average of only the opaque pixels
-    private static int[] areaAverage(int[] pixels, int width, int height, int scaledWidth, int scaledHeight) {
+    // Channel value to average: as-is, or converted to linear light
+    private static double linearize(int value, boolean linear) {
+        return linear ? LINEAR[value] : value;
+    }
+
+    // Averaged channel value back to an sRGB channel value
+    private static int delinearize(double value, boolean linear) {
+        if (!linear) return (int) Math.round(value);
+        final double l = value / 255d;
+        return (int) Math.round(255d * (l <= 0.0031308 ? 12.92 * l : 1.055 * Math.pow(l, 1 / 2.4) - 0.055));
+    }
+
+    // Box filter: opaque if at least half covered, colored by the average of only the opaque pixels (in linear light if linear)
+    private static int[] areaAverage(int[] pixels, int width, int height, int scaledWidth, int scaledHeight, boolean linear) {
         final int[] scaledPixels = new int[scaledWidth * scaledHeight];
         final double ratioX = (double) width / scaledWidth, ratioY = (double) height / scaledHeight;
 
@@ -181,15 +215,15 @@ class SpriteScaler {
                         total += w;
                         if (c != 0) {
                             opaque += w;
-                            r += w * ((c >> 16) & 0xff);
-                            g += w * ((c >> 8) & 0xff);
-                            b += w * (c & 0xff);
+                            r += w * linearize((c >> 16) & 0xff, linear);
+                            g += w * linearize((c >> 8) & 0xff, linear);
+                            b += w * linearize(c & 0xff, linear);
                         }
                     }
                 }
 
                 if (opaque > 0 && opaque * 2 >= total) {
-                    final int rgb = (int) Math.round(r / opaque) << 16 | (int) Math.round(g / opaque) << 8 | (int) Math.round(b / opaque);
+                    final int rgb = delinearize(r / opaque, linear) << 16 | delinearize(g / opaque, linear) << 8 | delinearize(b / opaque, linear);
                     scaledPixels[y * scaledWidth + x] = rgb == 0 ? 1 : rgb; // Zero is transparent, so nudge black
                 }
             }
